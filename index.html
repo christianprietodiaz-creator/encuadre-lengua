@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encuadre — Lengua y Comunicación I</title>
+<style>
+  :root {
+    --primary: #1a3a5c;
+    --border: #999;
+    --light: #f5f5f5;
+    --text: #000;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { font-family: Arial, sans-serif; font-size: 11pt; background: #ddd; color: var(--text); }
+
+  /* ── Toolbar (no se imprime) ── */
+  #toolbar {
+    background: #1a3a5c; color: white; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  #toolbar span { font-size: 13px; }
+  .tbtn {
+    padding: 6px 14px; border: none; border-radius: 3px; cursor: pointer;
+    font-size: 12px; font-weight: bold; margin-left: 8px;
+  }
+  .tbtn-red { background: #c0392b; color: white; }
+  .tbtn-green { background: #27ae60; color: white; }
+  .tbtn-gray { background: rgba(255,255,255,.2); color: white; border: 1px solid rgba(255,255,255,.3); }
+  .tbtn:hover { opacity: .85; }
+
+  /* ── Hoja ── */
+  #doc {
+    max-width: 900px; margin: 24px auto; background: white;
+    box-shadow: 0 2px 16px rgba(0,0,0,.2); padding: 28px 32px;
+  }
+
+  /* ── Encabezado institucional ── */
+  .inst-header { text-align: center; margin-bottom: 10px; }
+  .inst-header p { font-size: 10pt; line-height: 1.5; }
+  .inst-header .bold { font-weight: bold; }
+
+  /* ── Línea divisoria ── */
+  hr { border: none; border-top: 2px solid #000; margin: 8px 0; }
+  hr.thin { border-top: 1px solid #000; }
+
+  /* ── Título ENCUADRE ── */
+  .doc-title { text-align: center; font-size: 16pt; font-weight: bold; margin: 8px 0; letter-spacing: 2px; }
+
+  /* ── Tabla de datos generales ── */
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border: 1px solid #000; padding: 4px 8px; vertical-align: top; font-size: 10pt; }
+  th { background: #d0d0d0; font-weight: bold; text-align: center; }
+
+  .label { font-weight: bold; width: 180px; background: #efefef; }
+  .label-sm { font-weight: bold; background: #efefef; }
+
+  /* ── Tabla de programa ── */
+  .prog-header { background: #1a3a5c; color: white; text-align: center; font-weight: bold; font-size: 10pt; }
+  .prog-sub { background: #d0d0d0; font-weight: bold; text-align: center; font-size: 9pt; }
+  .prog-eval { background: #e8e8e8; font-size: 9pt; text-align: center; }
+
+  /* Progresiones */
+  .prog-cell { font-size: 9.5pt; line-height: 1.45; vertical-align: top; }
+  .prog-list { list-style: none; padding: 0; margin: 0; }
+  .prog-list li { padding: 3px 0; border-bottom: 1px dotted #ccc; }
+  .prog-list li:last-child { border-bottom: none; }
+  .prog-num { font-weight: bold; color: #1a3a5c; }
+
+  /* ── Sección de acuerdos ── */
+  .section-title { font-weight: bold; font-size: 10.5pt; margin: 12px 0 4px; text-transform: uppercase; }
+  .sub-title { font-weight: bold; font-size: 10pt; margin: 8px 0 3px; text-decoration: underline; }
+  .acuerdos p { font-size: 9.5pt; line-height: 1.6; margin-bottom: 4px; }
+  .acuerdos ul { padding-left: 18px; font-size: 9.5pt; line-height: 1.6; }
+
+  /* ── Firmas ── */
+  .firmas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+  .firma-box { text-align: center; font-size: 9pt; }
+  .firma-line { border-top: 1px solid #000; margin: 32px 16px 4px; }
+  .firma-wide { grid-column: 1 / -1; }
+
+  /* ── Nota al pie ── */
+  .nota { font-size: 8.5pt; font-style: italic; margin-top: 12px; color: #333; }
+
+  /* ── Campos editables ── */
+  [contenteditable] {
+    outline: none; border-radius: 2px; transition: background .15s;
+    min-height: 1em; display: inline;
+  }
+  [contenteditable]:focus { background: #fffde7; box-shadow: 0 0 0 2px #f0c040; }
+  [contenteditable]:empty:before { content: attr(data-ph); color: #bbb; }
+
+  /* Botones dentro del doc */
+  .add-btn {
+    display: inline-block; margin-top: 6px; font-size: 10px; font-family: Arial;
+    color: #1a3a5c; cursor: pointer; padding: 2px 8px;
+    border: 1px dashed #1a3a5c; border-radius: 2px; background: none;
+  }
+  .add-btn:hover { background: #eef; }
+  .del-btn {
+    display: inline-block; font-size: 9px; color: #c00; cursor: pointer;
+    margin-left: 6px; padding: 1px 4px; border: 1px solid #c00; border-radius: 2px;
+    vertical-align: middle; line-height: 1.2;
+  }
+  .del-btn:hover { background: #fee; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: #27ae60; color: white;
+    padding: 10px 18px; border-radius: 4px; font-size: 13px; font-family: Arial;
+    opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 999;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── IMPRESIÓN ── */
+  @media print {
+    body { background: white; }
+    #toolbar { display: none !important; }
+    #doc { max-width: none; margin: 0; box-shadow: none; padding: 18px 22px; }
+    [contenteditable]:focus { background: transparent; box-shadow: none; }
+    .add-btn, .del-btn { display: none !important; }
+    .nota { color: #555; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <span>Encuadre de Evaluación — Editor Interactivo</span>
+  <div>
+    <button class="tbtn tbtn-gray" onclick="resetDoc()">↺ Restablecer</button>
+    <button class="tbtn tbtn-gray" onclick="saveLocal()">💾 Guardar borrador</button>
+    <button class="tbtn tbtn-red" onclick="window.print()">🖨 Imprimir / PDF</button>
+  </div>
+</div>
+
+<div id="doc">
+
+  <!-- ══ ENCABEZADO INSTITUCIONAL ══ -->
+  <div class="inst-header">
+    <p><span contenteditable class="bold">SECRETARÍA DE EDUCACIÓN DE VERACRUZ</span></p>
+    <p><span contenteditable>Dirección General de Bachillerato</span></p>
+    <p><span contenteditable>Unidad Coordinadora de la Dirección General de Bachillerato Zona 2</span></p>
+    <p><span contenteditable class="bold">Escuela de Bachilleres Oficial "Ricardo Flores Magón"</span></p>
+    <p>
+      <span contenteditable>Turno Matutino</span> &nbsp;·&nbsp;
+      CCT <span contenteditable>30EBH0074Y</span> &nbsp;·&nbsp;
+      Modalidad <span contenteditable>Escolarizada</span>
+    </p>
+    <p>Periodo escolar: <span contenteditable>Agosto 2025 – Enero 2026</span></p>
+  </div>
+
+  <hr>
+  <div class="doc-title">ENCUADRE</div>
+  <hr>
+
+  <!-- ══ DATOS GENERALES ══ -->
+  <table style="margin-top:10px;">
+    <tr>
+      <td class="label">Unidad de aprendizaje curricular</td>
+      <td contenteditable>Lengua y comunicación I</td>
+      <td class="label" style="width:80px;">Fecha</td>
+      <td contenteditable style="width:130px;">21 de agosto de 2025</td>
+    </tr>
+    <tr>
+      <td class="label">Semestre / grupos</td>
+      <td contenteditable>Primero A, B, C, D, E</td>
+      <td class="label">Docente(s)</td>
+      <td contenteditable data-ph="Nombre(s) del docente"></td>
+    </tr>
+  </table>
+
+  <!-- ══ META ══ -->
+  <table style="margin-top:8px;">
+    <tr>
+      <td class="label" style="width:220px;">Meta de la unidad de aprendizaje curricular</td>
+      <td contenteditable style="line-height:1.6;">
+        Comprensión de lectura y composición de textos, así como estudio y composición de diversas fuentes de información, para <strong>DISTINGUIR LA INFORMACIÓN FUNDAMENTAL DE LA INFORMACIÓN ACCESORIA (RESUMEN Y RELATO SIMPLE)</strong>.
+      </td>
+    </tr>
+  </table>
+
+  <!-- ══ PROGRAMA ══ -->
+  <table style="margin-top:10px;" id="prog-table">
+    <tr>
+      <td colspan="3" class="prog-header">PROGRAMA</td>
+    </tr>
+    <tr>
+      <th style="width:33.3%">1er PARCIAL</th>
+      <th style="width:33.3%">2° PARCIAL</th>
+      <th style="width:33.4%">3er PARCIAL</th>
+    </tr>
+    <tr>
+      <!-- Gramática header -->
+      <td colspan="3" class="prog-sub">Gramática: <span contenteditable>Sintaxis, morfología y ortografía básicas.</span></td>
+    </tr>
+    <tr>
+      <!-- Progresiones col 1 -->
+      <td class="prog-cell" id="prog-col-1">
+        <ul class="prog-list" id="list-1">
+          <li><span class="prog-num">Progresión 1.</span> <span contenteditable>Comprende por qué es importante desarrollar la habilidad del resumen y relato simple, con base en la capacidad de reconocer y jerarquizar los factores clave involucrados.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 2.</span> <span contenteditable>Reconoce las fuentes básicas de información, para comprender y delimitar las unidades de análisis del área: 1. El texto escrito y 2. El texto oral y visual, así como el concepto lectura de textos.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 3.</span> <span contenteditable>Distingue qué es la lectura de textos y el estudio de fuentes de información para establecer el nivel de trabajo de cada elemento.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 4.</span> <span contenteditable>Distingue los temas (central y secundarios) en diversos textos literarios, para comprender el tratamiento, ya sea explícito o implícito, que se le da como parte del contenido temático en las obras literarias.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 5.</span> <span contenteditable>Comprende qué es la composición de textos para aplicar el resumen y relato simple como estrategias que permiten transitar de la lectura a la escritura.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+        </ul>
+        <button class="add-btn" onclick="addProg('list-1')">+ Progresión</button>
+      </td>
+      <!-- Progresiones col 2 -->
+      <td class="prog-cell" id="prog-col-2">
+        <ul class="prog-list" id="list-2">
+          <li><span class="prog-num">Progresión 6.</span> <span contenteditable>Identifica y aplica el proceso de prelectura para identificar elementos clave del texto o de la fuente de información.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 7.</span> <span contenteditable>Analiza un relato para identificar las afirmaciones centrales distinguiendo así el tema central del texto.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 8.</span> <span contenteditable>Distingue ideas centrales y secundarias en diversos textos literarios para comprender el tratamiento, ya sea explícito o implícito que se les da como parte central de su contenido temático.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 9.</span> <span contenteditable>Identifica las relaciones lógicas o argumentales entre las ideas principales o secundarias para reconocer la composición interna del texto y la información accesoria para suprimir el contenido menos relevante.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 10.</span> <span contenteditable>Agrupa los temas e ideas principales del texto previo a la composición del resumen y relato simple a través de un mapa semántico o mental para visualizar la clasificación de las ideas con base en su jerarquización.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+        </ul>
+        <button class="add-btn" onclick="addProg('list-2')">+ Progresión</button>
+      </td>
+      <!-- Progresiones col 3 -->
+      <td class="prog-cell" id="prog-col-3">
+        <ul class="prog-list" id="list-3">
+          <li><span class="prog-num">Progresión 11.</span> <span contenteditable>Identifica diversos elementos del diseño de personajes para comprender su papel como forma de incluir el tratamiento de contenidos de la literatura.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 12.</span> <span contenteditable>Realiza la composición del resumen y relato simple del texto para aplicar los conocimientos aprendidos.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 13.</span> <span contenteditable>Distingue qué es la lengua oral y sus características específicas para comprender sus particularidades.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 14.</span> <span contenteditable>Incorpora apoyos visuales, gráficos y elementos no verbales en la comunicación oral y escrita para comprender la forma en que debe enfatizarse e ilustrarse la información de la presentación.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 15.</span> <span contenteditable>Identifica diversos elementos de la ubicación, ámbito y trama literarias para comprender su papel como forma de incluir el tratamiento de contenidos de literatura.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+          <li><span class="prog-num">Progresión 16.</span> <span contenteditable>Realiza la exposición oral formal del resumen y relato simple para explicar y compartir su conocimiento y participa en una conversación sobre temas extraídos de textos o fuentes de información.</span><button class="del-btn" onclick="delItem(this)">✕</button></li>
+        </ul>
+        <button class="add-btn" onclick="addProg('list-3')">+ Progresión</button>
+      </td>
+    </tr>
+    <!-- Evaluación -->
+    <tr>
+      <td class="prog-eval">
+        <strong>*EVALUACIÓN</strong><br>
+        <span contenteditable>50 % Productos esperados</span><br>
+        <span contenteditable>50 % Prueba escrita</span>
+      </td>
+      <td class="prog-eval">
+        <strong>*EVALUACIÓN</strong><br>
+        <span contenteditable>50 % Productos esperados</span><br>
+        <span contenteditable>50 % Prueba escrita</span>
+      </td>
+      <td class="prog-eval">
+        <strong>*EVALUACIÓN</strong><br>
+        <span contenteditable>50 % Productos esperados</span><br>
+        <span contenteditable>50 % Prueba escrita</span>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ══ BIBLIOGRAFÍA ══ -->
+  <table style="margin-top:8px;">
+    <tr>
+      <td class="label" style="width:160px;">Bibliografía básica</td>
+      <td contenteditable style="font-size:9.5pt;line-height:1.6;">
+        Guerra García, Edith Guadalupe (2023), <em>Lengua y comunicación 1</em>, Conecta Editores; Guadalajara, Jalisco.
+      </td>
+    </tr>
+  </table>
+
+  <!-- ══ PERIODOS DE EVALUACIÓN ══ -->
+  <table style="margin-top:8px;">
+    <tr>
+      <td colspan="3" class="prog-header">PERIODOS DE EVALUACIÓN</td>
+    </tr>
+    <tr>
+      <th>** PRIMER PARCIAL</th>
+      <th>** SEGUNDO PARCIAL</th>
+      <th>** TERCER PARCIAL</th>
+    </tr>
+    <tr>
+      <td style="text-align:center;" contenteditable>Del 4 al 13 de Octubre de 2025</td>
+      <td style="text-align:center;" contenteditable>Del 17 al 30 de Noviembre de 2025</td>
+      <td style="text-align:center;" contenteditable>Del 15 al 25 de Enero de 2026</td>
+    </tr>
+  </table>
+
+  <!-- ══ FECHAS DEL SEMESTRE ══ -->
+  <table style="margin-top:6px;">
+    <tr>
+      <th style="width:33.3%">INICIO DE SEMESTRE</th>
+      <th style="width:33.3%">FIN DE SEMESTRE</th>
+      <th style="width:33.4%">VACACIONES</th>
+    </tr>
+    <tr>
+      <td style="text-align:center;" contenteditable>21 de Agosto de 2025</td>
+      <td style="text-align:center;" contenteditable>25 de Enero de 2026</td>
+      <td style="text-align:center;" contenteditable>Del 21 de Diciembre de 2025 al 5 de Enero de 2026</td>
+    </tr>
+  </table>
+
+  <!-- ══ HORARIO / ENTORNO / ATENCIÓN ══ -->
+  <table style="margin-top:6px;">
+    <tr>
+      <th style="width:40%">HORARIO DE CLASES</th>
+      <th style="width:20%">ENTORNO DE APRENDIZAJE</th>
+      <th style="width:40%">HORARIO DE ATENCIÓN A PADRES, MADRES O TUTORES</th>
+    </tr>
+    <tr>
+      <td style="font-size:9pt;line-height:1.7;" contenteditable>
+        I A: lunes 10:10; miércoles 9; jueves 9; viernes 8 am.<br>
+        I B: lunes 9; miércoles 8; jueves 12; viernes 9 am.<br>
+        I C: lunes 12; miércoles 11; jueves 9; viernes 9 am.<br>
+        I D: lunes 13; miércoles 12; jueves 8; viernes 8.<br>
+        I E: lunes 10:10 y 11; miércoles 9 y 10 am.
+      </td>
+      <td style="text-align:center;" contenteditable>Presencial</td>
+      <td style="font-size:9pt;line-height:1.7;" contenteditable data-ph="Horario de atención a padres por docente"></td>
+    </tr>
+  </table>
+
+  <!-- ══ ACUERDOS ══ -->
+  <div class="acuerdos" style="margin-top:12px;">
+
+    <div class="section-title">Acuerdos de convivencia</div>
+
+    <div class="sub-title">Generales</div>
+    <ul id="acuerdos-generales">
+      <li contenteditable>Durante las clases, salvo instrucción específica del docente, no se permitirá el uso de teléfonos celulares o de dispositivos móviles. El estudiante infractor quedará sujeto a las sanciones contempladas en el reglamento de la institución.</li>
+      <li contenteditable>El estudiante deberá comunicarse siempre de manera respetuosa, sin violencia, sin suposiciones y sin juicios, para promover interacciones sanas y facilitar la integración del grupo.</li>
+      <li contenteditable>El estudiante deberá hacer uso ético y responsable de toda la información que se le proporcione, tanto material como digitalmente.</li>
+      <li contenteditable>El estudiante deberá hacer uso responsable de la plataforma unificada de comunicación y colaboración Microsoft Teams. Dicha plataforma será el único medio digital oficial para establecer diálogo con los docentes, con otros estudiantes y con cualquier otro miembro de la comunidad escolar.</li>
+      <li contenteditable>El estudiante tiene estrictamente prohibido tomar fotografías, así como grabar videos o audios, de los otros estudiantes, de los docentes y de cualquier miembro de la comunidad escolar, sin un consentimiento expreso.</li>
+      <li contenteditable>Cualquier situación no prevista dentro de estos acuerdos quedará sujeta a las disposiciones emitidas al respecto por la Academia Disciplinar correspondiente, por el reglamento escolar de la institución y por las autoridades de la Dirección General de Bachillerato.</li>
+    </ul>
+    <button class="add-btn" onclick="addLi('acuerdos-generales')">+ Agregar acuerdo</button>
+
+    <div class="sub-title" style="margin-top:8px;">De la asistencia</div>
+    <ul id="acuerdos-asistencia">
+      <li contenteditable>Se estimará como retardo la presentación del estudiante hasta diez minutos después de la hora fijada para el inicio de la jornada. Tres retardos se computarán como una falta.</li>
+      <li contenteditable>En caso de retardo en otros módulos, se permitirá el ingreso del estudiante al aula, pero se le anotará falta de asistencia.</li>
+      <li contenteditable>Es obligación, tanto del estudiante como de quien ejerce la patria potestad o la tutela, informar cualquier inasistencia y, dado el caso, realizar el trámite correspondiente para la justificación, cumpliendo con los lineamientos que la institución ha establecido al respecto.</li>
+      <li contenteditable>La incurrencia en tres retardos y/o inasistencias conllevará la notificación a quien ejerce la patria potestad o la tutela.</li>
+    </ul>
+    <button class="add-btn" onclick="addLi('acuerdos-asistencia')">+ Agregar acuerdo</button>
+
+    <div class="sub-title" style="margin-top:8px;">De la evaluación</div>
+    <ul id="acuerdos-evaluacion">
+      <li contenteditable>La evaluación de los estudiantes mide sus conocimientos y sólo tiene la finalidad de verificar sus logros en relación con los objetivos del aprendizaje.</li>
+      <li contenteditable>Para que el estudiante tenga derecho a la prueba escrita de cada evaluación parcial, será condición necesaria contar con un mínimo del 80 por ciento de asistencias a las clases impartidas en cada uno de los periodos parciales, exceptuando las inasistencias debidamente justificadas. (Circular SEV/DGB/1403/2018)</li>
+      <li contenteditable>En caso de que, en una evaluación parcial, el estudiante no presente la prueba escrita y no entregue productos esperados, se le asentará NP (no presentó), equivalente a la calificación de cero, en el apartado correspondiente de la forma REINCO 206.</li>
+      <li contenteditable>Será responsabilidad del estudiante estar atento de las diversas asignaciones formuladas por cada docente, tanto verbalmente como a través de Microsoft Teams, y hacer entrega de los productos esperados en tiempo y en forma.</li>
+      <li contenteditable>La sola entrega de los productos esperados no avalará la obtención de la calificación máxima correspondiente.</li>
+      <li contenteditable>En caso de plagio en cualquier producto esperado, el estudiante perderá el porcentaje de calificación asignado. Podría ser sancionado, además, en términos de lo establecido por la Ley Federal del Derecho de Autor.</li>
+      <li contenteditable>En caso de que algún estudiante copie, total o parcialmente, el producto esperado de otro, ambos perderán el porcentaje de calificación asignado, en el periodo de evaluación correspondiente.</li>
+      <li contenteditable>Durante la presentación de pruebas escritas, el estudiante no deberá portar teléfonos celulares o dispositivos móviles (incluyendo relojes inteligentes).</li>
+      <li contenteditable>Si durante cualquier prueba escrita, el docente aplicador observa que dos o más estudiantes conversan o comparten respuestas, retirará dicha prueba y procederá de acuerdo con lo que establece el reglamento escolar, considerando este acto como fraude académico.</li>
+    </ul>
+    <button class="add-btn" onclick="addLi('acuerdos-evaluacion')">+ Agregar acuerdo</button>
+
+    <div class="section-title" style="margin-top:10px;">Acuerdos generales de la Academia</div>
+    <ul id="acuerdos-academia">
+      <li contenteditable>Es responsabilidad y obligación de cada estudiante estar al pendiente de los comentarios de retroalimentación que el docente incluye al devolver las asignaciones.</li>
+      <li contenteditable>Se establece un plazo no mayor a tres días para que el estudiante que tenga duda en la calificación de cualquier evidencia de aprendizaje se ponga en contacto con el docente para aclararlo y, dado el caso, hacer la corrección.</li>
+      <li contenteditable>Por tratarse esta de una asignatura de la Academia disciplinar de Comunicación, es de fundamental importancia la ortografía. Las evidencias generadas con errores de esta naturaleza causarán una disminución en la calificación.</li>
+      <li contenteditable>Cada asignación, ya sea evidencia de aprendizaje o examen, tiene una programación específica. Debe entregarse en el tiempo señalado por el docente y de la manera que se solicita en las instrucciones.</li>
+    </ul>
+    <button class="add-btn" onclick="addLi('acuerdos-academia')">+ Agregar acuerdo</button>
+
+    <div class="section-title" style="margin-top:10px;">Acuerdos para la unidad de aprendizaje curricular</div>
+    <ul id="acuerdos-uac">
+      <li contenteditable>Se les proporcionará a los estudiantes materiales y videos de consulta a través de la plataforma Teams, cuando el docente lo considere pertinente.</li>
+      <li contenteditable>La evaluación y realimentación se realizará de manera individual por medio de la plataforma o bien en el aula, por indicaciones del docente.</li>
+      <li contenteditable>Se trabajará sobre la base de una bibliografía que está vinculada con los contenidos temáticos.</li>
+      <li contenteditable>Es responsabilidad del alumno asistir con sus materiales, actividades y tareas de la asignatura (libro, libreta, material impreso, etc.).</li>
+    </ul>
+    <button class="add-btn" onclick="addLi('acuerdos-uac')">+ Agregar acuerdo</button>
+
+  </div>
+
+  <!-- ══ FIRMAS ══ -->
+  <div class="firmas-grid" style="margin-top:24px;">
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      <p><strong>Firma del (los) docente(s)</strong></p>
+      <p contenteditable data-ph="Nombre(s) del docente"></p>
+    </div>
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      <p><strong>Vo. Bo. Presidente de Academia</strong></p>
+      <p contenteditable data-ph="Nombre del presidente de academia"></p>
+    </div>
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      <p>Estoy enterado y conforme</p>
+      <p><strong>Nombre y firma del estudiante</strong></p>
+    </div>
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      <p>Estoy enterado y conforme</p>
+      <p><strong>Nombre y firma del Padre o Tutor</strong></p>
+    </div>
+  </div>
+
+  <!-- ══ NOTAS ══ -->
+  <div class="nota" style="margin-top:16px;">
+    <p>* Los porcentajes de evaluación podrían estar sujetos a cambio, de existir alguna indicación específica por parte de la Dirección General de Bachillerato, o por acuerdo de la Academia Disciplinar correspondiente. Dado este caso, el estudiante será notificado oportunamente.</p>
+    <p>** Fechas sujetas a cambio, por ajuste de calendario escolar o de existir alguna indicación específica por parte de la Dirección General de Bachillerato.</p>
+  </div>
+
+</div><!-- /doc -->
+
+<div id="toast">✓ Borrador guardado</div>
+
+<script>
+  const KEY = 'encuadre_lyc_v2';
+
+  function saveLocal() {
+    localStorage.setItem(KEY, document.getElementById('doc').innerHTML);
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function loadLocal() {
+    const s = localStorage.getItem(KEY);
+    if (s) document.getElementById('doc').innerHTML = s;
+  }
+
+  function resetDoc() {
+    if (confirm('¿Restablecer al contenido original? Se perderán los cambios no guardados.')) {
+      localStorage.removeItem(KEY);
+      location.reload();
+    }
+  }
+
+  function addProg(listId) {
+    const ul = document.getElementById(listId);
+    const n = ul.querySelectorAll('li').length + 1;
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="prog-num">Progresión.</span> <span contenteditable data-ph="Escribe la progresión aquí..."></span><button class="del-btn" onclick="delItem(this)">✕</button>`;
+    ul.appendChild(li);
+    li.querySelector('[contenteditable]').focus();
+  }
+
+  function addLi(listId) {
+    const ul = document.getElementById(listId);
+    const li = document.createElement('li');
+    li.contentEditable = true;
+    li.setAttribute('data-ph', 'Nuevo acuerdo...');
+    ul.appendChild(li);
+    li.focus();
+  }
+
+  function delItem(btn) {
+    if (confirm('¿Eliminar este elemento?')) btn.closest('li').remove();
+  }
+
+  // Guardar automáticamente cada 90 segundos
+  setInterval(saveLocal, 90000);
+
+  window.addEventListener('DOMContentLoaded', loadLocal);
+</script>
+</body>
+</html>
