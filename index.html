@@ -430,7 +430,6 @@
 
   function addProg(listId) {
     const ul = document.getElementById(listId);
-    const n = ul.querySelectorAll('li').length + 1;
     const li = document.createElement('li');
     li.innerHTML = `<span class="prog-num">Progresión.</span> <span contenteditable data-ph="Escribe la progresión aquí..."></span><button class="del-btn" onclick="delItem(this)">✕</button>`;
     ul.appendChild(li);
